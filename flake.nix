@@ -80,7 +80,7 @@
           ci = pkgs.myMkShell {
             name = "ci";
             buildInputs = with pkgs; [
-              rust-bin.stable.latest.minimal
+              rust-bin.stable.latest.default
               openssl
               pkg-config
             ];
