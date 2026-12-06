@@ -43,14 +43,22 @@
         devShells = {
           default = pkgs.myMkShell {
             name = "develop";
+            buildInputs = with pkgs; [ rust-bin.stable.latest.minimal openssl pkg-config ];
             myScripts = [ checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ];
           };
           ci = pkgs.myMkShell {
             name = "ci";
+            buildInputs = with pkgs; [ rust-bin.stable.latest.minimal openssl pkg-config ];
             myScripts = [ publishScript checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ];
           };
-          no-std = pkgs.myMkShell {
+          no-std = let 
+            noStdRust = pkgs.rust-bin.stable.latest.default.override {
+              targets = [ "thumbv7m-none-eabi" ];
+              extensions = [ "rust-src" "llvm-tools-preview" ];
+            };
+          in pkgs.myMkShell {
             name = "no-std";
+            buildInputs = [ noStdRust pkgs.qemu ];
             myScripts = [ checkNoStdScript ];
           };
         };

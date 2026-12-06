@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+# A script to check all examples and tests with log feature
+
 verify_log_output() {
     set +x
     local expected_file="${1:-outputs/log.txt}"

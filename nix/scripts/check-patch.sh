@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+# A script to check all examples and tests with Filler
+
 set -ex
 cd $(git rev-parse --show-toplevel 2>/dev/null)
 cd examples/patch-examples
