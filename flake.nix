@@ -10,13 +10,15 @@
   outputs = { self, rust-overlay, nixpkgs, flake-utils, parachutes }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        overlays = [ (import rust-overlay) parachutes.overlays.myMkShell ];
+        overlays = [
+          (import rust-overlay)
+          parachutes.overlays.myMkShell
+          parachutes.overlays.myCIScripts
+        ];
         pkgs = import nixpkgs {
           inherit system overlays;
         };
 
-        publishScript = pkgs.writeShellScriptBin "crate-publish"
-          (builtins.readFile ./nix/scripts/crate-publish.sh);
         checkNoStdScript = pkgs.writeShellScriptBin "check-no-std"
           (builtins.readFile ./nix/scripts/check-no-std.sh);
         checkComplexScript = pkgs.writeShellScriptBin "check-complex"
@@ -49,7 +51,10 @@
           ci = pkgs.myMkShell {
             name = "ci";
             buildInputs = with pkgs; [ rust-bin.stable.latest.minimal openssl pkg-config ];
-            myScripts = [ publishScript checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ];
+            myScripts = [ 
+              pkgs.publishRustCrate 
+              checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript
+            ];
           };
           no-std = let 
             noStdRust = pkgs.rust-bin.stable.latest.default.override {
