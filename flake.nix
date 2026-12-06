@@ -1,15 +1,16 @@
 {
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11-small";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11-small";
     rust-overlay.url = "github:oxalica/rust-overlay";
     flake-utils.url = "github:numtide/flake-utils";
+    parachutes.url = "github:yanganto/parachutes";
   };
 
-  outputs = { self, rust-overlay, nixpkgs, flake-utils }:
+  outputs = { self, rust-overlay, nixpkgs, flake-utils, parachutes }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        overlays = [ (import rust-overlay) ];
+        overlays = [ (import rust-overlay) parachutes.overlays.myMkShell ];
         pkgs = import nixpkgs {
           inherit system overlays;
         };
@@ -37,23 +38,21 @@
           '';
         testScript = pkgs.writeShellScriptBin "run-test"
           (builtins.readFile ./nix/scripts/run-test.sh);
-        PROMPT = ''
-          _git_ps1() {
-              git rev-parse --is-inside-work-tree &>/dev/null || return
-              local branch dirty
-              branch=$(git symbolic-ref --short HEAD 2>/dev/null)
-              [[ -n $(git status --porcelain) ]] && dirty='*'
-              echo "<$branch$dirty>"
-          }
-          export PS1='\[\e[33m\][$DEVSHELL] \w $(_git_ps1) \$\[\e[0m\] '
-          export PS4='\033[31m ⊙ \033[0m'
-        '';
       in
       {
         devShells = {
-          default = import ./nix/shells/default.nix { inherit pkgs PROMPT; checkScripts = [ checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ]; };
-          ci = import ./nix/shells/ci.nix { inherit pkgs publishScript PROMPT; checkScripts = [ checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ]; };
-          no-std = import ./nix/shells/no-std.nix { inherit pkgs PROMPT; checkScripts = [ checkNoStdScript ]; };
+          default = pkgs.myMkShell {
+            name = "develop";
+            myScripts = [ checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ];
+          };
+          ci = pkgs.myMkShell {
+            name = "ci";
+            myScripts = [ publishScript checkComplexScript checkFillerScript checkPatchScript testScript checkLeakScript ];
+          };
+          no-std = pkgs.myMkShell {
+            name = "no-std";
+            myScripts = [ checkNoStdScript ];
+          };
         };
           checks = {
             check-feature-leak = pkgs.runCommand "check-feature-leak" { src = self; } ''
