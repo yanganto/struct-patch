@@ -123,11 +123,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796544202,
-        "narHash": "sha256-8+xW9d6kw4t64unVHv+TGyWfFulaw5nsUyT5ijl3P6E=",
+        "lastModified": 1796557633,
+        "narHash": "sha256-1FzG/54KIhWZaldVeHnHWV9lu32igQLja5wnAQS5QyI=",
         "owner": "yanganto",
         "repo": "parachutes",
-        "rev": "30104f8453af0ee7651d7921f76ae73b12b400e5",
+        "rev": "b80a7546351e14c2202ac76d4ca068a3729fc936",
         "type": "github"
       },
       "original": {

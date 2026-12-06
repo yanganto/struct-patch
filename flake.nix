@@ -49,6 +49,7 @@
             );
           in
           pkgs.writeShellScriptBin "check-feature-leak" ''
+            # Check no #[cfg(feature = ...)] inside quote!
             if [ $# -eq 0 ]; then
               root="$(git rev-parse --show-toplevel 2>/dev/null)" ||
                 { echo "check-feature-leak: not in a git repo; pass a path" >&2; exit 2; }
@@ -79,6 +80,7 @@
           };
           ci = pkgs.myMkShell {
             name = "ci";
+            myScriptPrompt = false;
             buildInputs = with pkgs; [
               rust-bin.stable.latest.default
               openssl
