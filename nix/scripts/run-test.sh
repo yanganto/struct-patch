@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+# A script to check all tests with different features set
+
 set -ex
 cd $(git rev-parse --show-toplevel 2>/dev/null)
 

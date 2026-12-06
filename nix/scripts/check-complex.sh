@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+# A script to check all examples and tests with catalyst feature
+
 set -ex
 cd $(git rev-parse --show-toplevel 2>/dev/null)
 cd examples/complex-examples

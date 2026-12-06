@@ -24,4 +24,4 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Crate
-        run: nix develop .#ci -c 'crate-publish' ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: nix develop .#ci -c 'publish-rust-crate' ${{ secrets.CARGO_REGISTRY_TOKEN }} struct-patch-derive struct-patch
