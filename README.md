@@ -194,6 +194,8 @@ struct Amyloid {
 You can customize the generated structs by defining `#[patch(...)]`, `#[filler(...)]`, `#[complex(...)]` (catalyst feature), or `#[catalyst(...)]` (catalyst feature) attributes on the original struct or its fields.
 Two attribute namespaces are provided for the catalyst feature because we need to handle the behaviors of two structs simultaneously — the catalyst itself and the product (complex). In general, the `complex` macro takes precedence over the `catalyst` macro when any conflict arises.
 
+The catalyst feature borrows its names from biochemistry: a [ligand](https://en.wikipedia.org/wiki/Ligand_(biochemistry)) binds to a receptor and typically changes its conformation, and in the same way a `Catalyst` binds to a `Substrate` to form a `Complex`.
+
 ### Struct attributes
 
 - `#[patch(name = "...")]`: change the name of the generated patch struct.
@@ -226,8 +228,8 @@ Two attribute namespaces are provided for the catalyst feature because we need t
 - `#[filler(empty_value = ...)]`: define a value as empty, so the corresponding field of the filler will be applied even when the field is not `Option` or `extendable`.
 - `#[filler(addable)]`: allow conflicting fillers to add/extend their values together with the `+` operator instead of panicking. Requires the `op` feature.
 - `#[complex(attribute(...))]`: add attributes to the field in the generated complex struct. (catalyst feature)
-- `#[complex(name = ...)]`: the catalyst field extends the substrate field of the same name, which is a substrate itself. The value is the complex of that field, and the type of that field in the generated complex struct. `bind` and `decouple` go into it. (catalyst feature)
-- `#[complex(name = Vec<...>)]`: like the above, for a substrate field that is a `Vec` of substrates. `bind` needs one catalyst for each substrate. (catalyst feature)
+- `#[complex(conformation = ...)]`: the catalyst field extends the substrate field of the same name, which is a substrate itself. The value is the complex of that field, and the type of that field in the generated complex struct. `bind` and `decouple` go into it. (catalyst feature)
+- `#[complex(conformation = Vec<...>)]`: like the above, for a substrate field that is a `Vec` of substrates. `bind` needs one catalyst for each substrate. (catalyst feature)
 
 Please check the [traits documentation][doc-traits] to learn more.
 
@@ -288,9 +290,9 @@ struct-patch = { version = "0.14", default-features = false, features = ["substr
 my-substrate = { path = "../my-substrate" }
 ```
 
-`#[complex(name = Vec<...>)]` allocates, but only because the substrate field is already a `Vec`:
+`#[complex(conformation = Vec<...>)]` allocates, but only because the substrate field is already a `Vec`:
 you need `extern crate alloc` and a global allocator in your own crate, and no extra feature of
-this crate. Plain `#[complex(name = ...)]` nesting needs neither.
+this crate. Plain `#[complex(conformation = ...)]` nesting needs neither.
 
 ## Features
 
