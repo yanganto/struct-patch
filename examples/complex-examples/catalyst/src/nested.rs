@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 //! A catalyst can extend a group of the substrate, at each level.
 //!
-//! A field of the catalyst with `#[complex(name = ...)]` has the name of a field of the
+//! A field of the catalyst with `#[complex(conformation = ...)]` has the name of a field of the
 //! substrate. The complex has one field with that name, and its type is the nested complex.
 use serde::{Deserialize, Serialize};
 use struct_patch::Catalyst;
@@ -12,9 +12,9 @@ use substrate::{Config, Connect, Log, Server, Tls};
 #[complex(name = "ExtendedConfig")]
 #[complex(attribute(derive(Clone, Debug, PartialEq, Deserialize, Serialize)))]
 pub struct ExtraConfig {
-    #[complex(name = ExtendedLog)]
+    #[complex(conformation = ExtendedLog)]
     pub log: ExtraLog,
-    #[complex(name = ExtendedConnect)]
+    #[complex(conformation = ExtendedConnect)]
     pub connect: ExtraConnect,
     pub extra_name: String,
 }
@@ -32,11 +32,11 @@ pub struct ExtraLog {
 #[complex(name = "ExtendedConnect")]
 #[complex(attribute(derive(Clone, Debug, PartialEq, Deserialize, Serialize)))]
 pub struct ExtraConnect {
-    /// A group of a group
-    #[complex(name = ExtendedTls)]
+    /// In complex the field will be this conformation
+    #[complex(conformation = ExtendedTls)]
     pub tls: ExtraTls,
-    /// One catalyst for each substrate of the list
-    #[complex(name = Vec<ExtendedServer>)]
+    /// In complex the field will be this conformation
+    #[complex(conformation = Vec<ExtendedServer>)]
     pub servers: Vec<ExtraServer>,
     pub timeout: u8,
 }
@@ -122,9 +122,9 @@ weight = 2
     #[test]
     fn nested_decouple_and_bind_work() {
         let complex: ExtendedConfig = toml::from_str(TOML).unwrap();
-        let (catalyst, decoupled) = complex.clone().decouple();
+        let (catalyst, ligand) = complex.clone().decouple();
 
-        assert_eq!(decoupled, substrate());
+        assert_eq!(ligand, substrate());
         assert_eq!(catalyst.extra_name, "e");
         assert_eq!(catalyst.log.format, "json");
         assert_eq!(catalyst.connect.timeout, 9);
@@ -139,7 +139,7 @@ weight = 2
             [1, 2]
         );
 
-        assert_eq!(catalyst.bind(decoupled), complex);
+        assert_eq!(catalyst.bind(ligand), complex);
     }
 
     #[test]

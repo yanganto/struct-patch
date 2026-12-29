@@ -45,11 +45,11 @@ pub struct ExtraServer {
 #[complex(name = "ExtendedConfig")]
 #[complex(attribute(derive(Debug, PartialEq)))]
 pub struct ExtraConfig {
-    /// A group of a group
-    #[complex(name = ExtendedTls)]
+    /// In complex the field will be this conformation
+    #[complex(conformation = ExtendedTls)]
     pub tls: ExtraTls,
-    /// One catalyst for each substrate of the list
-    #[complex(name = Vec<ExtendedServer>)]
+    /// In complex the field will be this conformation
+    #[complex(conformation = Vec<ExtendedServer>)]
     pub servers: Vec<ExtraServer>,
     pub extra_retry: u8,
 }

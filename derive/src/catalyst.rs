@@ -33,14 +33,14 @@ struct Field {
 /// The complex has one field with that name, and `ty` is the type of that field.
 #[derive(Clone)]
 struct Nested {
-    /// The type the field has in the complex, `#[complex(name = ...)]`.
+    /// The type the field has in the complex, `#[complex(conformation = ...)]`.
     ty: Type,
-    /// The substrate field is a `Vec` of substrates, `#[complex(name = Vec<...>)]`.
+    /// The substrate field is a `Vec` of substrates, `#[complex(conformation = Vec<...>)]`.
     vec: bool,
 }
 
 impl Nested {
-    /// Read `#[complex(name = ...)]`; a `Vec<...>` is one catalyst for each substrate.
+    /// Read `#[complex(conformation = ...)]`; a `Vec<...>` is one catalyst for each substrate.
     fn from_type(ty: Type) -> Nested {
         if let Type::Path(path) = &ty {
             if let Some(segment) = path.path.segments.last() {
@@ -62,6 +62,7 @@ const COMPLEX: &str = "complex";
 const BIND: &str = "bind";
 const SRC: &str = "src";
 const NAME: &str = "name";
+const CONFORMATION: &str = "conformation";
 const ATTRIBUTE: &str = "attribute";
 const OVERRIDE: &str = "override_field_attribute";
 const KEEP_FIELD_ATTRIBUTE: &str = "keep_field_attribute";
@@ -133,7 +134,7 @@ impl Catalyst {
                     return Err(syn::Error::new(
                         ident.span(),
                         format!(
-                            "`{ident}` has `#[complex(name = ...)]`, but it is not a field of the substrate"
+                            "`{ident}` has `#[complex(conformation = ...)]`, but it is not a field of the substrate"
                         ),
                     ));
                 }
@@ -707,9 +708,9 @@ impl Field {
                         let attribute: TokenStream = content.parse()?;
                         attributes.push(attribute);
                     }
-                    NAME => {
-                        // #[complex(name = ComplexStruct)]
-                        // #[complex(name = Vec<ComplexStruct>)]
+                    CONFORMATION => {
+                        // #[complex(conformation = ComplexStruct)]
+                        // #[complex(conformation = Vec<ComplexStruct>)]
                         let value = meta.value()?;
                         let ty = if value.peek(LitStr) {
                             value.parse::<LitStr>()?.parse()?
@@ -717,6 +718,11 @@ impl Field {
                             value.parse()?
                         };
                         nested = Some(Nested::from_type(ty));
+                    }
+                    NAME => {
+                        return Err(
+                            meta.error("`name` on a catalyst field was renamed to `conformation`")
+                        );
                     }
                     _ => {}
                 }
