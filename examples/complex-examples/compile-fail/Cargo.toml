@@ -3,7 +3,7 @@
 [package]
 name = "compile-fail"
 authors = ["Antonio Yang <yanganto@gmail.com>"]
-version = "0.14.5"
+version = "0.14.6"
 edition = "2021"
 license = "MIT"
 rust-version = "1.61.0"
