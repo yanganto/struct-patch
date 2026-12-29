@@ -1826,9 +1826,7 @@ fn is_option_type(ty: &syn::Type) -> bool {
 #[cfg(feature = "doc")]
 enum PatchDocAttrs {
     /// Original attributes, without any modification.
-    Origin {
-        body: Vec<TokenStream>,
-    },
+    Origin { body: Vec<TokenStream> },
     /// Overwritten attributes (prepended, appended, or reset).
     Overwrite {
         head: Vec<TokenStream>,
@@ -1853,12 +1851,11 @@ impl PatchDocAttrs {
     fn into_tokens(self) -> Vec<TokenStream> {
         match self {
             PatchDocAttrs::Origin { body } => body,
-            PatchDocAttrs::Overwrite { head, body, tail } => {
-                head.into_iter().chain(
-                body.into_iter()
-
-                ).chain(tail).collect()
-            }
+            PatchDocAttrs::Overwrite { head, body, tail } => head
+                .into_iter()
+                .chain(body.into_iter())
+                .chain(tail)
+                .collect(),
             PatchDocAttrs::Skip => Vec::new(),
         }
     }

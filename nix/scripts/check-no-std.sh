@@ -9,3 +9,8 @@ cargo run --quiet --features=option --bin no-std-option
 cargo run --quiet --features=nesting --bin no-std-nesting
 cargo run --quiet --features=simple-nesting --bin no-std-nesting
 cargo run --quiet --features=pure-nesting --bin no-std-nesting
+
+echo "Run catalyst in no-std, with a nested catalyst and a list of them"
+cd ../no-std-complex-examples
+cargo run --quiet --bin no-std-catalyst
+cargo run --quiet --features=unsafe --bin no-std-catalyst
