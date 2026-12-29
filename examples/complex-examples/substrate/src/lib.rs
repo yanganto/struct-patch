@@ -19,6 +19,36 @@ pub struct PhoneNumber {
     local_numbers: String,
 }
 
+/// A config with groups. A downstream crate extends the groups, see the `nested` module of the catalyst example.
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, Substrate)]
+pub struct Config {
+    pub name: String,
+    pub log: Log,
+    pub connect: Connect,
+}
+
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, Substrate)]
+pub struct Log {
+    pub level: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, Substrate)]
+pub struct Connect {
+    pub retry: u8,
+    pub tls: Tls,
+    pub servers: Vec<Server>,
+}
+
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, Substrate)]
+pub struct Tls {
+    pub verify: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, Substrate)]
+pub struct Server {
+    pub address: String,
+}
+
 impl Base {
     pub fn has_bool(&self) -> bool {
         self.field_bool

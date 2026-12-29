@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use struct_patch::Catalyst;
 use substrate::{Base, PhoneNumber};
 
+mod nested;
+
 #[derive(Default, Catalyst)]
 #[catalyst(bind = Base)]
 // The Substrate has `#[serde(...)]` on fields , and catalyst keep_field_attribute
