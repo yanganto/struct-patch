@@ -163,7 +163,7 @@ impl Catalyst {
             .iter()
             .filter_map(|f| {
                 let ident = &f.ident;
-                f.to_decouple_stream(quote! { std::ptr::read(&#complex_ident.#ident) })
+                f.to_decouple_stream(quote! { core::ptr::read(&#complex_ident.#ident) })
             })
             .collect::<Vec<_>>();
 
@@ -173,7 +173,7 @@ impl Catalyst {
             .iter()
             .map(|f| {
                 let ident = &f.ident;
-                f.to_bind_stream(quote! { std::ptr::read(&#catalyst_ident.#ident) })
+                f.to_bind_stream(quote! { core::ptr::read(&#catalyst_ident.#ident) })
             })
             .collect::<Vec<_>>();
 
@@ -247,7 +247,7 @@ impl Catalyst {
                         let (
                             #(#substrate_fields)*
                         ) = s.__substrate_unpack();
-                        let catalyst = std::mem::ManuallyDrop::new(self);
+                        let catalyst = core::mem::ManuallyDrop::new(self);
                         unsafe {
                             #complex_struct_name {
                                 #(#substrate_bind_fields)*
@@ -282,7 +282,7 @@ impl Catalyst {
                 #[automatically_derived]
                 impl struct_patch::traits::Complex < #struct_name, #substrate_name >  for #complex_struct_name {
                     fn decouple(self) -> (#struct_name, #substrate_name) {
-                        let complex = std::mem::ManuallyDrop::new(self);
+                        let complex = core::mem::ManuallyDrop::new(self);
                         unsafe {
                             #(#decouple_nested)*
                             (
@@ -608,7 +608,9 @@ impl Field {
             },
             Some(Nested { vec: true, .. }) => quote! {
                 #ident: {
-                    let catalysts: Vec<_> = #catalyst;
+                    // No `Vec` is named here: the field types pin both collections,
+                    // so this stays correct in a crate without the `alloc` prelude.
+                    let catalysts = #catalyst;
                     assert_eq!(
                         catalysts.len(),
                         #ident.len(),
@@ -634,7 +636,7 @@ impl Field {
                 let (#binding, #ident) = struct_patch::traits::Complex::decouple(#complex);
             }),
             Nested { vec: true, .. } => Some(quote! {
-                let (#binding, #ident): (Vec<_>, Vec<_>) = #complex
+                let (#binding, #ident) = #complex
                     .into_iter()
                     .map(struct_patch::traits::Complex::decouple)
                     .unzip();
@@ -652,7 +654,7 @@ impl Field {
             return Ok(quote! { #ident: #binding, });
         }
         Ok(quote! {
-            #ident: std::ptr::read(&#source.#ident),
+            #ident: core::ptr::read(&#source.#ident),
         })
     }
 
@@ -665,7 +667,7 @@ impl Field {
             return Ok(quote! { #ident, });
         }
         Ok(quote! {
-            std::ptr::read(&#source.#ident),
+            core::ptr::read(&#source.#ident),
         })
     }
 

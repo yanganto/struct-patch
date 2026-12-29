@@ -1,0 +1,12 @@
+[package]
+name = "no-std-substrate"
+authors.workspace = true
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "A no-std substrate for the no-std catalyst example"
+
+[dependencies]
+struct-patch = { workspace = true, features = ["substrate"] }

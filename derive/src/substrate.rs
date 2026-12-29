@@ -37,10 +37,10 @@ impl Substrate {
                             #( #field_idents: #field_tys, )*
                         ) -> #struct_name {
                             unsafe {
-                                use std::mem::MaybeUninit;
+                                use core::mem::MaybeUninit;
                                 let mut substrate = MaybeUninit::<#struct_name>::uninit();
-                                #( std::ptr::write(
-                                    std::ptr::addr_of_mut!((*substrate.as_mut_ptr()).#field_idents),
+                                #( core::ptr::write(
+                                    core::ptr::addr_of_mut!((*substrate.as_mut_ptr()).#field_idents),
                                     #field_idents,
                                 ); )*
                                 substrate.assume_init()
@@ -54,10 +54,10 @@ impl Substrate {
                         ) -> (
                             #( #field_tys, )*
                         ) {
-                            let substrate = std::mem::ManuallyDrop::new(self);
+                            let substrate = core::mem::ManuallyDrop::new(self);
                             unsafe {
                                 (
-                                    #( std::ptr::read(&substrate.#field_idents), )*
+                                    #( core::ptr::read(&substrate.#field_idents), )*
                                 )
                             }
                         }
@@ -102,7 +102,7 @@ impl Substrate {
                     #active_site
                 }
                 fn expose() {
-                    println!("cargo:rustc-env={}={}", stringify!(#struct_name), Self::expose_content());
+                    struct_patch::__expose(stringify!(#struct_name), Self::expose_content());
                 }
             }
 

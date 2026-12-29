@@ -82,6 +82,24 @@ extern crate alloc;
 #[doc(hidden)]
 pub use alloc::vec as __vec;
 
+#[cfg(use_std)]
+extern crate std;
+
+/// Print the field information of a [`traits::Substrate`] for the build script.
+///
+/// A build script is compiled for the host, so this prints there. The same crate
+/// compiled for a no-std target gets the empty form below, which lets a substrate
+/// crate be `#![no_std]`; nothing calls `expose` on the target.
+#[cfg(all(feature = "substrate", use_std))]
+#[doc(hidden)]
+pub fn __expose(name: &str, content: &str) {
+    std::println!("cargo:rustc-env={name}={content}");
+}
+
+#[cfg(all(feature = "substrate", not(use_std)))]
+#[doc(hidden)]
+pub fn __expose(_name: &str, _content: &str) {}
+
 #[cfg(feature = "catalyst")]
 #[doc(hidden)]
 pub use struct_patch_derive::Catalyst;

@@ -262,6 +262,36 @@ Examples are organised into focused sub-projects under [`examples/`](./examples)
 
 **[complex-examples](./examples/complex-examples)** — `Substrate` / `Catalyst` / `Complex` derive macros for extending a struct across crates.
 
+**[no-std-complex-examples](./examples/no-std-complex-examples)** — the same derive macros, with nesting, on a bare-metal target.
+
+### Catalyst in `no_std`
+
+The code generated for `Substrate`, `Catalyst` and `Complex` names only `core`, so both the
+substrate crate and the crate that extends it can be `#![no_std]`.
+
+`Substrate::expose` prints the field layout for a build script. A build script is compiled for
+the host, so the call prints there; the same crate compiled for the target gets an empty `expose`,
+which is why deriving `Substrate` does not pull in `std`. Nothing calls `expose` on the target.
+
+```toml
+# the substrate crate
+[dependencies]
+struct-patch = { version = "0.14", default-features = false, features = ["substrate"] }
+
+# the crate that extends it
+[dependencies]
+struct-patch = { version = "0.14", default-features = false, features = ["catalyst"] }
+my-substrate = { path = "../my-substrate" }
+
+[build-dependencies]
+struct-patch = { version = "0.14", default-features = false, features = ["substrate"] }
+my-substrate = { path = "../my-substrate" }
+```
+
+`#[complex(name = Vec<...>)]` allocates, but only because the substrate field is already a `Vec`:
+you need `extern crate alloc` and a global allocator in your own crate, and no extra feature of
+this crate. Plain `#[complex(name = ...)]` nesting needs neither.
+
 ## Features
 
 This crate includes the following optional features:
@@ -279,7 +309,7 @@ This crate includes the following optional features:
 - `nesting` *(optional)*: allows a field to use `Patch` derive with the `#[patch(nesting)]` attribute.
 - simple-`nesting` *(optional)*: allows a field to use `Patch` derive with the `#[patch(nesting)]` attribute, only one layer nesting, in which the log in `fn(prefix: &str, field: &str)` without vector, such that is good for no-std without alloc.
 - `substrate` *(optional)*: enables the `Substrate` derive macro for exposing a struct's field layout so downstream crates can access it via `expose()` or source parsing.
-- `catalyst` *(optional)*: enables the `Catalyst` and `Complex` derive macros for extending a struct with fields from another crate. Implies `substrate`.
+- `catalyst` *(optional)*: enables the `Catalyst` and `Complex` derive macros for extending a struct with fields from another crate. Implies `substrate`. Works in `no_std`; see [Catalyst in `no_std`](#catalyst-in-no_std).
 - `unsafe` *(optional)*: avoid memory moves. Only meaningful with the `catalyst` feature.
 - `doc` *(optional)*: copy the documentation of the original struct and its fields to the patched one.
   This is useful when a trait, derived on the patch structure, uses the doc attributes, typically for auto-documentation of some sort.
