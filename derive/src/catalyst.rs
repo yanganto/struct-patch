@@ -84,6 +84,8 @@ impl Catalyst {
             exclude_field_attributes,
         } = self;
 
+        let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+
         let substrate_name: Ident = {
             let lit = LitStr::new(bind, Span::call_site());
             lit.parse()?
@@ -242,8 +244,8 @@ impl Catalyst {
             #[cfg(feature = "unsafe")]
             quote! {
                 #[automatically_derived]
-                impl struct_patch::traits::Catalyst < #substrate_name, #complex_struct_name >  for #struct_name {
-                    fn bind(self, s: #substrate_name) -> #complex_struct_name {
+                impl #impl_generics struct_patch::traits::Catalyst < #substrate_name, #complex_struct_name #ty_generics >  for #struct_name #ty_generics #where_clause {
+                    fn bind(self, s: #substrate_name) -> #complex_struct_name #ty_generics {
                         let (
                             #(#substrate_fields)*
                         ) = s.__substrate_unpack();
@@ -260,8 +262,8 @@ impl Catalyst {
             #[cfg(not(feature = "unsafe"))]
             quote! {
                 #[automatically_derived]
-                impl struct_patch::traits::Catalyst < #substrate_name, #complex_struct_name >  for #struct_name {
-                    fn bind(self, s: #substrate_name) -> #complex_struct_name {
+                impl #impl_generics struct_patch::traits::Catalyst < #substrate_name, #complex_struct_name #ty_generics >  for #struct_name #ty_generics #where_clause {
+                    fn bind(self, s: #substrate_name) -> #complex_struct_name #ty_generics {
                         let (
                             #(#substrate_fields)*
                         ) = s.__substrate_unpack();
@@ -280,8 +282,8 @@ impl Catalyst {
             #[cfg(feature = "unsafe")]
             quote! {
                 #[automatically_derived]
-                impl struct_patch::traits::Complex < #struct_name, #substrate_name >  for #complex_struct_name {
-                    fn decouple(self) -> (#struct_name, #substrate_name) {
+                impl #impl_generics struct_patch::traits::Complex < #struct_name #ty_generics, #substrate_name >  for #complex_struct_name #ty_generics #where_clause {
+                    fn decouple(self) -> (#struct_name #ty_generics, #substrate_name) {
                         let complex = core::mem::ManuallyDrop::new(self);
                         unsafe {
                             #(#decouple_nested)*
@@ -300,8 +302,8 @@ impl Catalyst {
             #[cfg(not(feature = "unsafe"))]
             quote! {
                 #[automatically_derived]
-                impl struct_patch::traits::Complex < #struct_name, #substrate_name >  for #complex_struct_name {
-                    fn decouple(self) -> (#struct_name, #substrate_name) {
+                impl #impl_generics struct_patch::traits::Complex < #struct_name #ty_generics, #substrate_name >  for #complex_struct_name #ty_generics #where_clause {
+                    fn decouple(self) -> (#struct_name #ty_generics, #substrate_name) {
                         let #complex_struct_name {
                             #(#unpack_complex_fields)*
                         } = self;
@@ -321,7 +323,7 @@ impl Catalyst {
 
         let complex_impl = quote! {
             #(#mapped_attributes)*
-            #visibility struct #complex_struct_name #generics {
+            #visibility struct #complex_struct_name #generics #where_clause {
                 #(#complex_fields)*
             }
 

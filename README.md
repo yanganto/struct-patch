@@ -308,7 +308,7 @@ This crate includes the following optional features:
   - `keep_none` *(optional)*: when patching on `None`, it stays `None`. Mutually exclusive with `none_as_default`.
 - `nesting` *(optional)*: allows a field to use `Patch` derive with the `#[patch(nesting)]` attribute.
 - simple-`nesting` *(optional)*: allows a field to use `Patch` derive with the `#[patch(nesting)]` attribute, only one layer nesting, in which the log in `fn(prefix: &str, field: &str)` without vector, such that is good for no-std without alloc.
-- `substrate` *(optional)*: enables the `Substrate` derive macro for exposing a struct's field layout so downstream crates can access it via `expose()` or source parsing.
+- `substrate` *(optional)*: enables the `Substrate` derive macro for exposing a struct's field layout so downstream crates can access it via `expose()` or source parsing. A generic struct is not supported at this moment, because the field layout crosses the crate boundary as text; a `Catalyst` may be generic.
 - `catalyst` *(optional)*: enables the `Catalyst` and `Complex` derive macros for extending a struct with fields from another crate. Implies `substrate`. Works in `no_std`; see [Catalyst in `no_std`](#catalyst-in-no_std).
 - `unsafe` *(optional)*: avoid memory moves. Only meaningful with the `catalyst` feature.
 - `doc` *(optional)*: copy the documentation of the original struct and its fields to the patched one.

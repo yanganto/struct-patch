@@ -5,6 +5,10 @@ members = [
     "catalyst",
     "catalyst-src",
 ]
+# Must not compile; `check-complex` pins its error.
+exclude = [
+    "compile-fail",
+]
 [workspace.dependencies]
 struct-patch = { path = "../../lib" }
 

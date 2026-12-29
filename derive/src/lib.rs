@@ -45,11 +45,13 @@ pub fn derive_filler(item: proc_macro::TokenStream) -> proc_macro::TokenStream {
 #[cfg(feature = "substrate")]
 #[proc_macro_derive(Substrate, attributes(substrate))]
 pub fn derive_substrate(item: proc_macro::TokenStream) -> proc_macro::TokenStream {
-    Substrate::from_ast(syn::parse_macro_input!(item as syn::DeriveInput))
-        .unwrap()
-        .to_token_stream()
-        .unwrap()
-        .into()
+    // Report a rejected struct as a compile error, not as a panic of the derive
+    match Substrate::from_ast(syn::parse_macro_input!(item as syn::DeriveInput))
+        .and_then(|substrate| substrate.to_token_stream())
+    {
+        Ok(tokens) => tokens.into(),
+        Err(error) => error.to_compile_error().into(),
+    }
 }
 
 #[cfg(feature = "catalyst")]

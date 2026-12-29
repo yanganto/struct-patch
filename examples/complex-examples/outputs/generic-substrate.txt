@@ -1,0 +1,19 @@
+error: `Substrate` does not support a generic struct at this moment
+ --> src/lib.rs:9:28
+  |
+9 | pub struct GenericSubstrate<T> {
+  |                            ^
+
+error: `Substrate` does not support a generic struct at this moment
+  --> src/lib.rs:15:27
+   |
+15 | pub struct BorrowSubstrate<'a> {
+   |                           ^
+
+error: `Substrate` does not support a generic struct at this moment
+  --> src/lib.rs:22:1
+   |
+22 | where
+   | ^^^^^
+
+error: could not compile `compile-fail` (lib) due to 3 previous errors
