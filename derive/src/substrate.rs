@@ -1,5 +1,6 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
+use syn::spanned::Spanned;
 use syn::{DeriveInput, Result};
 use syn_serde::json;
 
@@ -110,7 +111,29 @@ impl Substrate {
         })
     }
     /// Parse the substrate struct
-    pub fn from_ast(DeriveInput { ident, data, .. }: syn::DeriveInput) -> Result<Substrate> {
+    pub fn from_ast(
+        DeriveInput {
+            ident,
+            data,
+            generics,
+            ..
+        }: syn::DeriveInput,
+    ) -> Result<Substrate> {
+        // A substrate exposes its fields to another crate as text, so a type parameter
+        // would arrive there as a name that means nothing.
+        if !generics.params.is_empty() || generics.where_clause.is_some() {
+            // An empty parameter list has no span of its own, so point at the `where` clause
+            let span = if generics.params.is_empty() {
+                generics.where_clause.span()
+            } else {
+                generics.span()
+            };
+            return Err(syn::Error::new(
+                span,
+                "`Substrate` does not support a generic struct at this moment",
+            ));
+        }
+
         let fields = if let syn::Data::Struct(syn::DataStruct { fields, .. }) = data {
             fields
         } else {

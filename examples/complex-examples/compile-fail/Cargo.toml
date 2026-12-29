@@ -1,0 +1,13 @@
+# Excluded from the workspace: this crate must not compile.
+# `check-complex` builds it and pins the error in `../outputs/`.
+[package]
+name = "compile-fail"
+authors = ["Antonio Yang <yanganto@gmail.com>"]
+version = "0.14.5"
+edition = "2021"
+license = "MIT"
+rust-version = "1.61.0"
+description = "Items a derive macro must reject, with the error pinned"
+
+[dependencies]
+struct-patch = { path = "../../../lib", features = ["substrate"] }
