@@ -226,6 +226,8 @@ Two attribute namespaces are provided for the catalyst feature because we need t
 - `#[filler(empty_value = ...)]`: define a value as empty, so the corresponding field of the filler will be applied even when the field is not `Option` or `extendable`.
 - `#[filler(addable)]`: allow conflicting fillers to add/extend their values together with the `+` operator instead of panicking. Requires the `op` feature.
 - `#[complex(attribute(...))]`: add attributes to the field in the generated complex struct. (catalyst feature)
+- `#[complex(name = ...)]`: the catalyst field extends the substrate field of the same name, which is a substrate itself. The value is the complex of that field, and the type of that field in the generated complex struct. `bind` and `decouple` go into it. (catalyst feature)
+- `#[complex(name = Vec<...>)]`: like the above, for a substrate field that is a `Vec` of substrates. `bind` needs one catalyst for each substrate. (catalyst feature)
 
 Please check the [traits documentation][doc-traits] to learn more.
 

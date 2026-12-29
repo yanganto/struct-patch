@@ -26,6 +26,35 @@ struct Field {
     attributes: Vec<TokenStream>,
     ident: Option<Ident>,
     ty: Type,
+    nested: Option<Nested>,
+}
+
+/// A catalyst field that extends the substrate field of the same name.
+/// The complex has one field with that name, and `ty` is the type of that field.
+#[derive(Clone)]
+struct Nested {
+    /// The type the field has in the complex, `#[complex(name = ...)]`.
+    ty: Type,
+    /// The substrate field is a `Vec` of substrates, `#[complex(name = Vec<...>)]`.
+    vec: bool,
+}
+
+impl Nested {
+    /// Read `#[complex(name = ...)]`; a `Vec<...>` is one catalyst for each substrate.
+    fn from_type(ty: Type) -> Nested {
+        if let Type::Path(path) = &ty {
+            if let Some(segment) = path.path.segments.last() {
+                if segment.ident == "Vec" {
+                    if let syn::PathArguments::AngleBracketed(args) = &segment.arguments {
+                        if args.args.len() == 1 {
+                            return Nested { ty, vec: true };
+                        }
+                    }
+                }
+            }
+        }
+        Nested { ty, vec: false }
+    }
 }
 
 const CATALYST: &str = "catalyst";
@@ -73,14 +102,42 @@ impl Catalyst {
             syn_serde::json::from_str(&substrate_str).unwrap()
         };
 
-        for field in raw_substrate_fields.into_iter() {
-            raw_complex_fields.push(Field::from_ast(field.clone()));
-            substrate_fields.push(Field::from_ast(field));
+        for field in fields.iter() {
+            catalyst_fields.push(Field::from_cat_ast(field.clone())?);
         }
 
-        for field in fields.iter() {
-            raw_complex_fields.push(Field::from_cat_ast(field.clone()));
-            catalyst_fields.push(Field::from_cat_ast(field.clone()));
+        for field in raw_substrate_fields.into_iter() {
+            let mut complex_field = Field::from_ast(field.clone());
+            if let Some(nested) = catalyst_fields
+                .iter()
+                .find(|f| f.ident == complex_field.ident)
+                .and_then(|f| f.nested.clone())
+            {
+                complex_field.ty = nested.ty.clone();
+                complex_field.nested = Some(nested);
+            }
+            let mut substrate_field = Field::from_ast(field);
+            substrate_field.nested = complex_field.nested.clone();
+            raw_complex_fields.push(complex_field);
+            substrate_fields.push(substrate_field);
+        }
+
+        for field in catalyst_fields.iter() {
+            if let Some(ident) = field.nested.as_ref().and(field.ident.as_ref()) {
+                if !substrate_fields
+                    .iter()
+                    .any(|f| f.ident.as_ref() == Some(ident))
+                {
+                    return Err(syn::Error::new(
+                        ident.span(),
+                        format!(
+                            "`{ident}` has `#[complex(name = ...)]`, but it is not a field of the substrate"
+                        ),
+                    ));
+                }
+            } else {
+                raw_complex_fields.push(Field::from_cat_ast_field(field));
+            }
         }
 
         #[cfg(feature = "unsafe")]
@@ -100,9 +157,30 @@ impl Catalyst {
             .map(|f| f.to_ptr_read_arg_stream(&complex_ident))
             .collect::<Result<Vec<_>>>()?;
 
+        // decouple: split each nested complex before the two structs are built
+        #[cfg(feature = "unsafe")]
+        let decouple_nested = raw_complex_fields
+            .iter()
+            .filter_map(|f| {
+                let ident = &f.ident;
+                f.to_decouple_stream(quote! { std::ptr::read(&#complex_ident.#ident) })
+            })
+            .collect::<Vec<_>>();
+
+        // bind: a substrate field, joined with its nested catalyst if it has one
+        #[cfg(feature = "unsafe")]
+        let substrate_bind_fields = substrate_fields
+            .iter()
+            .map(|f| {
+                let ident = &f.ident;
+                f.to_bind_stream(quote! { std::ptr::read(&#catalyst_ident.#ident) })
+            })
+            .collect::<Vec<_>>();
+
         #[cfg(feature = "unsafe")]
         let catalyst_bind_ptr_read_fields = catalyst_fields
             .iter()
+            .filter(|f| f.nested.is_none())
             .map(|f| f.to_ptr_read_stream(&catalyst_ident))
             .collect::<Result<Vec<_>>>()?;
 
@@ -122,11 +200,29 @@ impl Catalyst {
             .iter()
             .map(|f| f.to_unpack_stream())
             .collect::<Result<Vec<_>>>()?;
+        // bind: join each nested catalyst with its substrate
+        #[cfg(not(feature = "unsafe"))]
+        let bind_complex_fields = raw_complex_fields
+            .iter()
+            .map(|f| {
+                let binding = f.catalyst_binding();
+                f.to_bind_stream(quote! { #binding })
+            })
+            .collect::<Vec<_>>();
+        // decouple: split each nested complex before the two structs are built
+        #[cfg(not(feature = "unsafe"))]
+        let decouple_nested = raw_complex_fields
+            .iter()
+            .filter_map(|f| {
+                let ident = &f.ident;
+                f.to_decouple_stream(quote! { #ident })
+            })
+            .collect::<Vec<_>>();
         #[cfg(not(feature = "unsafe"))]
         let catalyst_fields = catalyst_fields
             .iter()
-            .map(|f| f.to_unpack_stream())
-            .collect::<Result<Vec<_>>>()?;
+            .map(|f| f.to_catalyst_stream())
+            .collect::<Vec<_>>();
 
         let substrate_fields = substrate_fields
             .iter()
@@ -154,7 +250,7 @@ impl Catalyst {
                         let catalyst = std::mem::ManuallyDrop::new(self);
                         unsafe {
                             #complex_struct_name {
-                                #(#substrate_fields)*
+                                #(#substrate_bind_fields)*
                                 #(#catalyst_bind_ptr_read_fields)*
                             }
                         }
@@ -173,7 +269,7 @@ impl Catalyst {
                             #(#catalyst_fields)*
                         } = self;
                         #complex_struct_name {
-                            #(#unpack_complex_fields)*
+                            #(#bind_complex_fields)*
                         }
                     }
                 }
@@ -188,6 +284,7 @@ impl Catalyst {
                     fn decouple(self) -> (#struct_name, #substrate_name) {
                         let complex = std::mem::ManuallyDrop::new(self);
                         unsafe {
+                            #(#decouple_nested)*
                             (
                                 #struct_name {
                                     #(#catalyst_ptr_read_fields)*
@@ -208,6 +305,7 @@ impl Catalyst {
                         let #complex_struct_name {
                             #(#unpack_complex_fields)*
                         } = self;
+                        #(#decouple_nested)*
                         (
                             #struct_name {
                                 #(#catalyst_fields)*
@@ -432,6 +530,7 @@ impl Field {
             attributes,
             ident,
             ty,
+            nested: _,
         } = self;
 
         if let Some(ident) = ident {
@@ -474,26 +573,84 @@ impl Field {
 
     /// Generate the token stream for unpack Complex struct fields
     pub fn to_unpack_stream(&self) -> Result<TokenStream> {
-        let Field {
-            ident,
-            ty: _,
-            attributes: _,
-            attrs: _,
-        } = self;
+        let ident = &self.ident;
         Ok(quote! {
             #ident,
         })
     }
 
+    /// The name that holds the catalyst part of a nested field
+    fn catalyst_binding(&self) -> Ident {
+        let ident = self.ident.as_ref().expect("named field");
+        Ident::new(&format!("__catalyst_{ident}"), Span::call_site())
+    }
+
+    /// A field of the Catalyst struct, as a pattern and as a struct literal
+    #[cfg(not(feature = "unsafe"))]
+    pub fn to_catalyst_stream(&self) -> TokenStream {
+        let ident = &self.ident;
+        if self.nested.is_some() {
+            let binding = self.catalyst_binding();
+            quote! { #ident: #binding, }
+        } else {
+            quote! { #ident, }
+        }
+    }
+
+    /// A field of the Complex struct literal in `bind`.
+    /// `catalyst` is the expression that gives the catalyst part of a nested field.
+    pub fn to_bind_stream(&self, catalyst: TokenStream) -> TokenStream {
+        let ident = &self.ident;
+        match &self.nested {
+            None => quote! { #ident, },
+            Some(Nested { vec: false, .. }) => quote! {
+                #ident: struct_patch::traits::Catalyst::bind(#catalyst, #ident),
+            },
+            Some(Nested { vec: true, .. }) => quote! {
+                #ident: {
+                    let catalysts: Vec<_> = #catalyst;
+                    assert_eq!(
+                        catalysts.len(),
+                        #ident.len(),
+                        concat!("`", stringify!(#ident), "`: one catalyst for each substrate"),
+                    );
+                    catalysts
+                        .into_iter()
+                        .zip(#ident)
+                        .map(|(c, s)| struct_patch::traits::Catalyst::bind(c, s))
+                        .collect()
+                },
+            },
+        }
+    }
+
+    /// The statement that splits a nested complex in `decouple`.
+    /// `complex` is the expression that gives the nested complex.
+    pub fn to_decouple_stream(&self, complex: TokenStream) -> Option<TokenStream> {
+        let ident = &self.ident;
+        let binding = self.catalyst_binding();
+        match self.nested.as_ref()? {
+            Nested { vec: false, .. } => Some(quote! {
+                let (#binding, #ident) = struct_patch::traits::Complex::decouple(#complex);
+            }),
+            Nested { vec: true, .. } => Some(quote! {
+                let (#binding, #ident): (Vec<_>, Vec<_>) = #complex
+                    .into_iter()
+                    .map(struct_patch::traits::Complex::decouple)
+                    .unzip();
+            }),
+        }
+    }
+
     /// Generate the token stream for reading a field via ptr::read for struct construction
     #[cfg(feature = "unsafe")]
     pub fn to_ptr_read_stream(&self, source: &Ident) -> Result<TokenStream> {
-        let Field {
-            ident,
-            ty: _,
-            attributes: _,
-            attrs: _,
-        } = self;
+        let ident = &self.ident;
+        if self.nested.is_some() {
+            // `decouple` already split the nested complex
+            let binding = self.catalyst_binding();
+            return Ok(quote! { #ident: #binding, });
+        }
         Ok(quote! {
             #ident: std::ptr::read(&#source.#ident),
         })
@@ -502,15 +659,25 @@ impl Field {
     /// Generate the token stream for reading a field via ptr::read as a function argument
     #[cfg(feature = "unsafe")]
     pub fn to_ptr_read_arg_stream(&self, source: &Ident) -> Result<TokenStream> {
-        let Field {
-            ident,
-            ty: _,
-            attributes: _,
-            attrs: _,
-        } = self;
+        let ident = &self.ident;
+        if self.nested.is_some() {
+            // `decouple` already split the nested complex
+            return Ok(quote! { #ident, });
+        }
         Ok(quote! {
             std::ptr::read(&#source.#ident),
         })
+    }
+
+    /// A catalyst field as a field of the complex
+    fn from_cat_ast_field(field: &Field) -> Field {
+        Field {
+            attrs: Vec::new(),
+            attributes: field.attributes.clone(),
+            ident: field.ident.clone(),
+            ty: field.ty.clone(),
+            nested: None,
+        }
     }
 
     /// Parse the Catalyst struct field
@@ -518,31 +685,47 @@ impl Field {
         syn::Field {
             ident, ty, attrs, ..
         }: syn::Field,
-    ) -> Field {
+    ) -> Result<Field> {
         let mut attributes = Vec::new();
+        let mut nested = None;
         for attr in attrs.iter() {
             let attr_str = attr.path().to_string();
             if attr_str != COMPLEX {
                 continue;
             }
-            let _ = attr.parse_nested_meta(|meta| {
+            attr.parse_nested_meta(|meta| {
                 let path = meta.path.to_string();
-                if path.as_str() == ATTRIBUTE {
-                    // #[complex(attribute(serde(default))]
-                    let content;
-                    parenthesized!(content in meta.input);
-                    let attribute: TokenStream = content.parse()?;
-                    attributes.push(attribute);
+                match path.as_str() {
+                    ATTRIBUTE => {
+                        // #[complex(attribute(serde(default))]
+                        let content;
+                        parenthesized!(content in meta.input);
+                        let attribute: TokenStream = content.parse()?;
+                        attributes.push(attribute);
+                    }
+                    NAME => {
+                        // #[complex(name = ComplexStruct)]
+                        // #[complex(name = Vec<ComplexStruct>)]
+                        let value = meta.value()?;
+                        let ty = if value.peek(LitStr) {
+                            value.parse::<LitStr>()?.parse()?
+                        } else {
+                            value.parse()?
+                        };
+                        nested = Some(Nested::from_type(ty));
+                    }
+                    _ => {}
                 }
                 Ok(())
-            });
+            })?;
         }
-        Field {
+        Ok(Field {
             ident,
             ty,
             attributes,
             attrs: Vec::new(),
-        }
+            nested,
+        })
     }
     pub fn from_ast(
         syn::Field {
@@ -554,6 +737,7 @@ impl Field {
             ty,
             attrs,
             attributes: Vec::new(),
+            nested: None,
         }
     }
 }
