@@ -278,15 +278,15 @@ which is why deriving `Substrate` does not pull in `std`. Nothing calls `expose`
 ```toml
 # the substrate crate
 [dependencies]
-struct-patch = { version = "0.14", default-features = false, features = ["substrate"] }
+struct-patch = { version = "0.14.6", default-features = false, features = ["substrate"] }
 
 # the crate that extends it
 [dependencies]
-struct-patch = { version = "0.14", default-features = false, features = ["catalyst"] }
+struct-patch = { version = "0.14.6", default-features = false, features = ["catalyst"] }
 my-substrate = { path = "../my-substrate" }
 
 [build-dependencies]
-struct-patch = { version = "0.14", default-features = false, features = ["substrate"] }
+struct-patch = { version = "0.14.6", default-features = false, features = ["substrate"] }
 my-substrate = { path = "../my-substrate" }
 ```
 

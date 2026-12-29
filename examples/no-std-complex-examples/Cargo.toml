@@ -10,7 +10,7 @@ struct-patch = { path = "../../lib", default-features = false }
 
 [workspace.package]
 authors = ["Antonio Yang <yanganto@gmail.com>"]
-version = "0.14.5"
+version = "0.14.6"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/yanganto/struct-patch/"
